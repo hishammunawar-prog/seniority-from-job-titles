@@ -1,0 +1,113 @@
+# Seniority from Job Titles
+
+Code and data for *Seniority from Job Titles: Measuring How Much of the Accuracy Is Real*
+(COMP4471 course project, HKUST).
+
+The question is whether seniority can be inferred from a job title alone, and how much of the
+apparent accuracy survives when leakage is removed from the evaluation split.
+
+## Headline numbers
+
+| Model | Validation macro-F1 | Test macro-F1 |
+|---|---:|---:|
+| Majority baseline (always Mid) | 0.236 | 0.237 |
+| k-NN, word TF-IDF, cosine, k=7 | 0.863 | 0.911 |
+| Softmax linear (from scratch) | 0.969 | 0.951 |
+| Linear SVM, character TF-IDF | 0.969 | 0.937 |
+| 2-layer ReLU network (from scratch) | 0.964 | 0.950 |
+
+Holding out whole title families instead of splitting at random drops the softmax model from
+**0.969 to 0.779**. Roughly 19 points of the headline figure is memory of title strings rather
+than seniority signal.
+
+## What is here
+
+```
+data/
+  seniority_labels_final.csv       1,123 frozen records, 10 columns
+  splits/
+    random_stratified.json         786 / 168 / 169
+    company_grouped.json           799 / 168 / 156
+    title_family_grouped.json      795 / 167 / 161
+src/
+  config.py                        paths, class names, seed
+  data.py                          loading + split integrity checks
+  features.py                      TF-IDF construction, fitted on training text only
+  linear.py                        softmax classifier, analytic gradients, gradient check
+  mlp.py                           two-layer ReLU network, backprop, mini-batch SGD
+  metrics.py                       accuracy, macro-F1, per-class scores, confusion matrix
+reproduce.py                       regenerates the tables below
+notebooks/demo.ipynb               interactive title -> prediction + nearest neighbours
+results/                           outputs written by reproduce.py
+```
+
+## Quickstart
+
+```bash
+pip install -r requirements.txt
+python reproduce.py all
+```
+
+`reproduce.py table3` runs the five models on the random split and checks the result against
+the published table, printing `PASS` or `FAIL`. `reproduce.py table4` runs the grouped
+protocols. Everything is deterministic: splits are fixed at seed 42 and every model takes an
+explicit seed, so a second run gives identical numbers.
+
+Expected tail of `python reproduce.py table3`:
+
+```
+Table 3 - random stratified protocol
+            model                        config  val_acc  val_f1  test_acc  test_f1
+Majority baseline                    always Mid    0.548   0.236     0.550    0.237
+             k-NN       word_title, cosine, k=7    0.875   0.863     0.917    0.912
+   Softmax linear      word_title, lr=0.5, l2=0    0.970   0.969     0.953    0.951
+       Linear SVM              char_title, C=10    0.970   0.969     0.941    0.937
+  2-layer network word_title, hidden=64, lr=0.5    0.964   0.964     0.953    0.950
+
+match against the published table: PASS
+```
+
+## The demo
+
+`notebooks/demo.ipynb` trains the same softmax on the random split (cached after the first
+run) and gives you a text box. Besides the prediction it lists the three nearest training
+titles, which is where the failure modes become visible:
+
+```
+Sr. Manager, Cloud Solution Marketing  ->  Mid      0.744   nearest: Solution Analyst, BICC
+Internship                             ->  Mid      0.884   nearest: Camp Coordinator
+Head of Data                           ->  Senior-and-above
+```
+
+The first two are real errors documented in the report: the seniority cue is a prefix the
+model under-weights, or a cue that does not survive tokenisation.
+
+## Data
+
+The corpus is a personal LinkedIn connections export, reduced to three fields (company, title,
+connection date). Names, profile URLs and email addresses are removed during cleaning and
+appear in no file here.
+
+Labels were produced by a written codebook applied as keyword rules, with 258 ambiguous
+records adjudicated by hand and 81 excluded. **This makes the labels circular**: the models
+read the same field the rules read, so the absolute scores measure in part how faithfully a
+classifier reproduces a regular expression. The comparison between representations and
+between protocols holds the label function fixed and survives that objection; the absolute
+numbers should be read as an upper bound.
+
+Inter-annotator agreement was not measured. A 50-record blind relabelling sheet was generated
+but is unfilled, so Cohen's kappa is not reported.
+
+## What this repository does not reproduce
+
+The frozen-encoder experiment from Section 5.5 of the report (MiniLM versus TF-IDF under
+matched probes) needs `sentence-transformers` and a model download, so it lives in the
+analysis notebook rather than here. Its conclusion — that a frozen encoder does not beat
+TF-IDF at this dataset size — depends on the token-coverage measurement: 93.0% of the tokens
+in held-out titles already appear in training, so the title-family split removes duplicate
+strings, not unseen vocabulary.
+
+## Licence
+
+Code released under the MIT licence. The labelled dataset is derived from personal connection
+data and is provided for reproducing the reported results only.

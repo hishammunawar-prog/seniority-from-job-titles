@@ -1,0 +1,6 @@
+model,config,val_acc,val_f1,test_acc,test_f1
+Majority baseline,always Mid,0.5476,0.2359,0.5503,0.2366
+k-NN,"word_title, cosine, k=7",0.875,0.8634,0.9172,0.9115
+Softmax linear,"word_title, lr=0.5, l2=0",0.9702,0.9691,0.9527,0.9512
+Linear SVM,"char_title, C=10",0.9702,0.9693,0.9408,0.9368
+2-layer network,"word_title, hidden=64, lr=0.5",0.9643,0.9638,0.9527,0.9495
