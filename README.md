@@ -16,6 +16,9 @@ apparent accuracy survives when leakage is removed from the evaluation split.
 | Linear SVM, character TF-IDF | 0.969 | 0.937 |
 | 2-layer ReLU network (from scratch) | 0.964 | 0.950 |
 
+The k-NN test figure is 0.9115 before rounding: this table and the report give 0.911,
+`reproduce.py` prints 0.912. The self-check tolerance is 1e-3 for that reason.
+
 Holding out whole title families instead of splitting at random drops the softmax model from
 **0.969 to 0.779**. Roughly 19 points of the headline figure is memory of title strings rather
 than seniority signal.
@@ -52,8 +55,10 @@ python reproduce.py all
 
 `reproduce.py table3` runs the five models on the random split and checks the result against
 the published table, printing `PASS` or `FAIL`. `reproduce.py table4` runs the grouped
-protocols. Everything is deterministic: splits are fixed at seed 42 and every model takes an
-explicit seed, so a second run gives identical numbers.
+protocols, prints the four-model table, checks it the same way, and then emits the
+feature/company ablation grid behind Section 5.3. Everything is deterministic: splits are
+fixed at seed 42 and every model takes an explicit seed, so a second run gives identical
+numbers.
 
 Expected tail of `python reproduce.py table3`:
 

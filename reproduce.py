@@ -120,8 +120,56 @@ def table3(lab, splits):
 
 
 def table4(lab, splits):
-    """Grouped protocols. k-NN (k=7, cosine) and softmax with fixed settings."""
+    """Grouped protocols.
+
+    Two outputs: the four-model table that appears in the paper, and the
+    feature/company ablation grid behind Section 5.3. Both use the same fixed
+    settings as Table 3 rather than a fresh search.
+    """
     rows = []
+    for proto in PROTOCOLS:
+        s = splits[proto]
+        tr, va = lab.loc[s['train']], lab.loc[s['validation']]
+        y_tr, y_va = label_array(tr), label_array(va)
+
+        (Xw_tr, Xw_va), _ = build(tr, [tr, va], 'word')
+        (Xc_tr, Xc_va), _ = build(tr, [tr, va], 'char')
+
+        knn = KNeighborsClassifier(n_neighbors=7, metric='cosine', algorithm='brute') \
+            .fit(Xw_tr, y_tr)
+        W, b = linear.fit(Xw_tr.toarray(), y_tr, lr=0.5, l2=0.0)
+        svm = LinearSVC(C=10.0, max_iter=20000, dual=True, random_state=42).fit(Xc_tr, y_tr)
+        P, _ = mlp.fit(Xw_tr.toarray(), y_tr, H=64, lr=0.5)
+
+        rows.append({'protocol': proto,
+                     'k-NN': macro(y_va, knn.predict(Xw_va)),
+                     'Softmax linear': macro(y_va, linear.predict(W, b, Xw_va.toarray())),
+                     'Linear SVM': macro(y_va, svm.predict(Xc_va)),
+                     '2-layer network': macro(y_va, mlp.predict(P, Xw_va.toarray()))})
+
+    df = pd.DataFrame(rows)
+    print('\nTable 4 - grouped protocols (validation macro-F1)')
+    print(df.round(3).to_string(index=False))
+    df.round(4).to_csv(RESULTS / 'table4_grouped_protocols.csv', index=False)
+
+    expected = {  # paper Table 4
+        'random_stratified': {'k-NN': 0.863, 'Softmax linear': 0.969,
+                              'Linear SVM': 0.969, '2-layer network': 0.964},
+        'company_grouped': {'k-NN': 0.824, 'Softmax linear': 0.960,
+                            'Linear SVM': 0.947, '2-layer network': 0.959},
+        'title_family_grouped': {'k-NN': 0.815, 'Softmax linear': 0.779,
+                                 'Linear SVM': 0.797, '2-layer network': 0.788},
+    }
+    bad = []
+    for rec in df.to_dict('records'):
+        want = expected[rec['protocol']]
+        for model in ('k-NN', 'Softmax linear', 'Linear SVM', '2-layer network'):
+            if abs(rec[model] - want[model]) > 1e-3:
+                bad.append((rec['protocol'], model, round(rec[model], 4), want[model]))
+    print('\nmatch against the published table:',
+          'PASS' if not bad else f'FAIL {bad}')
+
+    grid = []
     for proto in PROTOCOLS:
         s = splits[proto]
         tr, va = lab.loc[s['train']], lab.loc[s['validation']]
@@ -130,17 +178,19 @@ def table4(lab, splits):
             for use_co in (False, True):
                 (Xtr, Xva), vocab = build(tr, [tr, va], rep, use_company=use_co)
                 label = f"{rep}_{'title_company' if use_co else 'title'}"
-                knn = KNeighborsClassifier(n_neighbors=7, metric='cosine', algorithm='brute') \
+                k = KNeighborsClassifier(n_neighbors=7, metric='cosine', algorithm='brute') \
                     .fit(Xtr, y_tr).predict(Xva)
-                W, b = linear.fit(Xtr.toarray(), y_tr)
-                sm = linear.predict(W, b, Xva.toarray())
-                rows.append({'protocol': proto, 'feature_set': label, 'vocab': vocab,
-                             'knn_macro_f1': round(macro(y_va, knn), 4),
+                Wg, bg = linear.fit(Xtr.toarray(), y_tr)
+                sm = linear.predict(Wg, bg, Xva.toarray())
+                grid.append({'protocol': proto, 'feature_set': label, 'vocab': vocab,
+                             'knn_macro_f1': round(macro(y_va, k), 4),
                              'softmax_macro_f1': round(macro(y_va, sm), 4)})
-    df = pd.DataFrame(rows)
-    print('\nTable 4 - grouped protocols (validation macro-F1)')
-    print(df[['protocol', 'feature_set', 'knn_macro_f1', 'softmax_macro_f1']].to_string(index=False))
-    df.to_csv(RESULTS / 'table4_grouped_protocols.csv', index=False)
+
+    g = pd.DataFrame(grid)
+    print('\nFeature and company ablation grid (Section 5.3)')
+    print(g[['protocol', 'feature_set', 'knn_macro_f1', 'softmax_macro_f1']]
+          .to_string(index=False))
+    g.to_csv(RESULTS / 'table4b_feature_grid.csv', index=False)
     return df
 
 

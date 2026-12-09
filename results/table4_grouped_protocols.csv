@@ -1,13 +1,4 @@
-protocol,feature_set,vocab,knn_macro_f1,softmax_macro_f1
-random_stratified,word_title,392,0.8634,0.9691
-random_stratified,word_title_company,744,0.7727,0.9755
-random_stratified,char_title,3526,0.7027,0.9696
-random_stratified,char_title_company,7872,0.7187,0.9627
-company_grouped,word_title,401,0.8239,0.9597
-company_grouped,word_title_company,774,0.7759,0.9466
-company_grouped,char_title,3605,0.7746,0.9527
-company_grouped,char_title_company,7895,0.7389,0.935
-title_family_grouped,word_title,388,0.8154,0.7788
-title_family_grouped,word_title_company,754,0.6759,0.7699
-title_family_grouped,char_title,3694,0.7808,0.7745
-title_family_grouped,char_title_company,7987,0.6837,0.7188
+protocol,k-NN,Softmax linear,Linear SVM,2-layer network
+random_stratified,0.8634,0.9691,0.9693,0.9638
+company_grouped,0.8239,0.9597,0.9468,0.9592
+title_family_grouped,0.8154,0.7788,0.7969,0.7878
