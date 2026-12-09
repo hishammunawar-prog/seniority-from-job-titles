@@ -28,6 +28,8 @@ than seniority signal.
 ```
 data/
   seniority_labels_final.csv       1,123 frozen records, 9 columns
+  excluded_records.csv             81 rows dropped at review, listed for audit
+  consistency_sheet_50.csv         50-record blind relabelling sheet, unfilled
   splits/
     random_stratified.json         786 / 168 / 169
     company_grouped.json           799 / 168 / 156
@@ -42,7 +44,9 @@ src/
 docs/
   codebook.md                      the labelling rules, reconstructed from label_notes
 reproduce.py                       regenerates the tables below
+kappa.py                           Cohen's kappa, once the sheet is filled
 notebooks/demo.ipynb               interactive title -> prediction + nearest neighbours
+notebooks/08_frozen_encoder.ipynb  MiniLM versus TF-IDF, the Section 5.5 comparison
 results/                           outputs written by reproduce.py
 ```
 
@@ -98,23 +102,25 @@ identifies individuals without being needed to reproduce any result.
 
 Labels were produced by a written codebook applied as keyword rules — the rules that actually
 fired are listed in [`docs/codebook.md`](docs/codebook.md) — with 258 ambiguous records
-adjudicated by hand and 81 excluded. **This makes the labels circular**: the models
-read the same field the rules read, so the absolute scores measure in part how faithfully a
-classifier reproduces a regular expression. The comparison between representations and
-between protocols holds the label function fixed and survives that objection; the absolute
-numbers should be read as an upper bound.
+adjudicated by hand and 81 excluded. The 81 are listed in `data/excluded_records.csv`, so the
+exclusion set can be inspected rather than taken on trust. **This makes the labels circular**:
+the models read the same field the rules read, so the absolute scores measure in part how
+faithfully a classifier reproduces a regular expression. The comparison between
+representations and between protocols holds the label function fixed and survives that
+objection; the absolute numbers should be read as an upper bound.
 
 Inter-annotator agreement was not measured. A 50-record blind relabelling sheet was generated
-but is unfilled, so Cohen's kappa is not reported.
+and is unfilled — it is `data/consistency_sheet_50.csv`, and `python kappa.py` reports Cohen's
+kappa once the `your_label` column is filled.
 
-## What this repository does not reproduce
+## The frozen-encoder experiment
 
-The frozen-encoder experiment from Section 5.5 of the report (MiniLM versus TF-IDF under
-matched probes) needs `sentence-transformers` and a model download, so it lives in the
-analysis notebook rather than here. Its conclusion — that a frozen encoder does not beat
-TF-IDF at this dataset size — depends on the token-coverage measurement: 93.0% of the tokens
-in held-out titles already appear in training, so the title-family split removes duplicate
-strings, not unseen vocabulary.
+`notebooks/08_frozen_encoder.ipynb` reproduces the Section 5.5 comparison (MiniLM versus
+TF-IDF under matched probes). It needs `sentence-transformers` and a model download, which is
+why it is a notebook rather than part of `reproduce.py`. Its conclusion — that a frozen
+encoder does not beat TF-IDF at this dataset size — turns on the token-coverage measurement:
+93.0% of the tokens in held-out titles already appear in training, so the title-family split
+removes duplicate strings, not unseen vocabulary.
 
 ## Licence
 
