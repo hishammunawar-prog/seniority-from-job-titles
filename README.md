@@ -24,7 +24,7 @@ than seniority signal.
 
 ```
 data/
-  seniority_labels_final.csv       1,123 frozen records, 10 columns
+  seniority_labels_final.csv       1,123 frozen records, 9 columns
   splits/
     random_stratified.json         786 / 168 / 169
     company_grouped.json           799 / 168 / 156
@@ -36,6 +36,8 @@ src/
   linear.py                        softmax classifier, analytic gradients, gradient check
   mlp.py                           two-layer ReLU network, backprop, mini-batch SGD
   metrics.py                       accuracy, macro-F1, per-class scores, confusion matrix
+docs/
+  codebook.md                      the labelling rules, reconstructed from label_notes
 reproduce.py                       regenerates the tables below
 notebooks/demo.ipynb               interactive title -> prediction + nearest neighbours
 results/                           outputs written by reproduce.py
@@ -84,12 +86,14 @@ model under-weights, or a cue that does not survive tokenisation.
 
 ## Data
 
-The corpus is a personal LinkedIn connections export, reduced to three fields (company, title,
-connection date). Names, profile URLs and email addresses are removed during cleaning and
-appear in no file here.
+The corpus is a personal LinkedIn connections export, reduced during cleaning to company, title
+and connection date. Names, profile URLs and email addresses appear in no file here. The
+published CSV carries title and company only; the connection date is withheld, since it
+identifies individuals without being needed to reproduce any result.
 
-Labels were produced by a written codebook applied as keyword rules, with 258 ambiguous
-records adjudicated by hand and 81 excluded. **This makes the labels circular**: the models
+Labels were produced by a written codebook applied as keyword rules — the rules that actually
+fired are listed in [`docs/codebook.md`](docs/codebook.md) — with 258 ambiguous records
+adjudicated by hand and 81 excluded. **This makes the labels circular**: the models
 read the same field the rules read, so the absolute scores measure in part how faithfully a
 classifier reproduces a regular expression. The comparison between representations and
 between protocols holds the label function fixed and survives that objection; the absolute
